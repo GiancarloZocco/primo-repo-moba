@@ -44,7 +44,65 @@ function fetchLive(cb) {
   })
 }
 function today() { return new Date().toLocaleDateString("it-IT") }
+/* ---------- counter: una richiesta per eroe, una alla volta (la fonte ammette 50 richieste ogni 10 secondi) ---------- */
+var CT_RANK = { all: "all", myth: "mythic", glory: "glory" }, ctBusy = false;
+/* la fonte dà la variazione dell'eroe richiesto: in sub_hero_last va peggio (quindi sono i suoi counter), in sub_hero va meglio.
+   Il segno si inverte: "by" = chi lo countera (positivo), "vs" = chi è counterato da lui (negativo) */
+function ctRows(list, sign) {
+  return (Array.isArray(list) ? list : []).map(function (s) { return [ID2[s.heroid], +(-s.increase_win_rate * 100).toFixed(2)] })
+    .filter(function (r) { return r[0] && r[1] * sign > 0 })
+}
+function ctCount(rk) { var d = ctLoad()[rk] || {}; return Object.keys(d).length }
+function ctDate(rk) { var d = ctLoad()[rk] || {}, best = 0, txt = ""; Object.keys(d).forEach(function (h) { if (d[h].at > best) { best = d[h].at; txt = d[h].t } }); return txt }
+/* scarica i counter degli eroi non ancora aggiornati oggi; cb(aggiornati, interrotto) */
+function fetchCounters(cb) {
+  if (ctBusy) return;
+  var rk = CT_RANK[S.rk] ? S.rk : "all", have = ctLoad()[rk] || {};
+  var list = NAMES.filter(function (h) { return HX[h] && HX[h].id && !(have[h] && have[h].t === today()) });
+  if (!list.length) { if (cb) cb(0, false); return }
+  ctBusy = true;
+  var i = 0, got = {}, n = 0, streak = 0;
+  var store = function () {
+    var c = ctLoad(); c[rk] = Object.assign(c[rk] || {}, got);
+    try { localStorage.setItem(KEY.ct, JSON.stringify(c)) } catch (e) { }
+  };
+  var end = function (stopped) {
+    store(); ctBusy = false;
+    if (stopped) try { localStorage.setItem(KEY.ctTry, String(Date.now())) } catch (e) { }
+    applyCounters(); if (n) refreshView(); if (cb) cb(n, stopped);
+    if (!stopped && rk !== S.rk) autoCounters()
+  };
+  (function next() {
+    if (i >= list.length) return end(false);
+    var h = list[i++];
+    fetch("https://arena.rone.dev/api/heroes/" + HX[h].id + "/counters?days=7&rank=" + CT_RANK[rk]).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json() }).then(function (d) {
+      var x = d && d.data && d.data.records && d.data.records[0] && d.data.records[0].data;
+      if (!x || !Array.isArray(x.sub_hero) || !Array.isArray(x.sub_hero_last)) throw new Error("risposta non valida");
+      var by = ctRows(x.sub_hero_last, 1), vs = ctRows(x.sub_hero, -1);
+      if (by.length || vs.length) { got[h] = { by: by, vs: vs, t: today(), at: Date.now() }; n++ }
+      streak = 0
+    }).catch(function () { streak++ }).then(function () {
+      if (streak >= 5) return end(true);
+      if (n && i % 20 === 0) store();
+      setTimeout(next, 250)
+    })
+  })()
+}
+function autoCounters() {
+  if (S.autoLive === false || !navigator.onLine) return;
+  var last = 0; try { last = +localStorage.getItem(KEY.ctTry) || 0 } catch (e) { }
+  if (Date.now() - last < 3 * 3600e3) return;
+  fetchCounters()
+}
+/* ridisegna la schermata senza disturbare chi sta scrivendo, ha una scheda aperta o sta facendo il quiz */
+function refreshView() {
+  var a = document.activeElement; if ((a && a.tagName === "INPUT") || $("sheet").classList.contains("show") || cur === "quiz") return;
+  var y = $("v-" + cur).scrollTop; rerender(); $("v-" + cur).scrollTop = y
+}
 function liveUpdate(btn) {
+  fetchCounters(function (n, stopped) {
+    if (stopped) toast("Counter non aggiornati del tutto: riprova più tardi.", "err"); else if (n) toast("Counter aggiornati.", "ok")
+  });
   btn.disabled = true; btn.textContent = "...";
   fetchLive(function (LV, fail) {
     if (!LV) { btn.disabled = false; btn.textContent = "Riprova"; toast("Aggiornamento non riuscito: controlla la connessione e riprova.", "err"); return }
@@ -53,15 +111,14 @@ function liveUpdate(btn) {
 }
 /* aggiornamento automatico: una volta al giorno, in silenzio, solo se c'è internet (al massimo un tentativo ogni 3 ore) */
 function autoLive() {
+  autoCounters();
   if (S.autoLive === false || !navigator.onLine || (META.live && META.date === today())) return;
   var last = 0; try { last = +localStorage.getItem(KEY.liveTry) || 0 } catch (e) { }
   if (Date.now() - last < 3 * 3600e3) return;
   try { localStorage.setItem(KEY.liveTry, String(Date.now())) } catch (e) { }
   fetchLive(function (LV) {
     if (!LV) return;
-    var a = document.activeElement; if ((a && a.tagName === "INPUT") || $("sheet").classList.contains("show")) return;
-    if (cur === "quiz") return;
-    var y = $("v-" + cur).scrollTop; rerender(); $("v-" + cur).scrollTop = y
+    refreshView()
   })
 }
 function setAct() { var a = S.avatar && H[S.avatar] ? S.avatar : null; if (a) { $("act").innerHTML = tile(a, "xs"); $("act").setAttribute("aria-label", "Profilo") } }

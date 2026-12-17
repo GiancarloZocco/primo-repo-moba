@@ -10,7 +10,7 @@ function rTier() {
     '<div class="chips" id="tchips"></div><div class="card"><div class="search">' + IC.search + '<input id="tq" placeholder="Cerca eroe o counter..." aria-label="Cerca eroe o counter" value="' + esc(tq) + '"><button id="tqx" aria-label="Cancella">' + IC.x + '</button></div><div class="srt"><span class="k">Rank:</span><div class="seg" id="trk"></div></div><div class="srt"><span class="k">Ordina:</span><div class="seg" id="tsort"></div></div></div><div id="tlist" class="rows" style="gap:14px"></div>';
   [["all", "Tutti i ruoli"]].concat(Object.keys(R).map(function (k) { return [k, R[k]] })).forEach(function (c) { var b = document.createElement("button"); b.className = "chip" + (tf === c[0] ? " on" : ""); b.textContent = c[1]; b.onclick = function () { tf = c[0]; rTier() }; $("tchips").appendChild(b) });
   Object.keys(SORTK).forEach(function (k) { var b = document.createElement("button"); b.textContent = SORTK[k][0]; b.className = tsort === k ? "on" : ""; b.onclick = function () { tsort = k; rTier() }; $("tsort").appendChild(b) });
-  Object.keys(RKN).forEach(function (k) { var b = document.createElement("button"); b.textContent = RKN[k]; b.className = S.rk === k ? "on" : ""; b.onclick = function () { S.rk = k; save(); calcMeta(); rTier() }; $("trk").appendChild(b) });
+  Object.keys(RKN).forEach(function (k) { var b = document.createElement("button"); b.textContent = RKN[k]; b.className = S.rk === k ? "on" : ""; b.onclick = function () { S.rk = k; save(); applyCounters(); calcMeta(); autoCounters(); rTier() }; $("trk").appendChild(b) });
   $("tq").oninput = function () { tq = this.value; fillTier() }; $("tqx").onclick = function () { tq = ""; $("tq").value = ""; fillTier() };
   fillTier();
 }

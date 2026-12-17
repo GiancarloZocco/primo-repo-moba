@@ -362,16 +362,16 @@ async function run() {
       var wait = function () { return new Promise(function (r) { setTimeout(r, 120) }) };
       openHero("Layla"); document.getElementById("cmpb").click(); await wait();
       [].filter.call(document.querySelectorAll("#grid button"), function (b) { return b.textContent === "Diggie" })[0].click(); await wait();
-      var t = document.querySelector("#v-cmp").textContent, r = { cur: cur, a: cmpA, b: cmpB, rows: document.querySelectorAll(".cmpt .cr").length, duel: /Diggie è favorito: Layla ha -2\.4%/.test(t), nav: document.querySelector('#nav button.on').dataset.g };
-      document.getElementById("csw").click(); r.sw = cmpA === "Diggie" && cmpB === "Layla" && /Diggie è favorito: Diggie ha \+2\.4%/.test(document.querySelector("#v-cmp").textContent);
+      var t = document.querySelector("#v-cmp").textContent, r = { cur: cur, a: cmpA, b: cmpB, rows: document.querySelectorAll(".cmpt .cr").length, duel: /Layla è favorito: Layla ha \+2\.4%/.test(t), nav: document.querySelector('#nav button.on').dataset.g };
+      document.getElementById("csw").click(); r.sw = cmpA === "Diggie" && cmpB === "Layla" && /Layla è favorito: Diggie ha -2\.4%/.test(document.querySelector("#v-cmp").textContent);
       r.h2h = [h2h("Diggie", "Layla"), h2h("Layla", "Diggie")];
       hsub = "her"; go("heroes"); document.getElementById("cmpo").click(); await wait(); document.querySelectorAll("#grid button")[0].click(); await wait(); document.querySelectorAll("#grid button")[0].click(); await wait();
       r.db = cur === "cmp" && cmpA && cmpB && cmpA !== cmpB;
       return r;
     });
     ok(cm.cur === "cmp" && cm.a === "Layla" && cm.b === "Diggie" && cm.rows >= 8, "dalla scheda di Layla: confronto con Diggie (" + cm.rows + " righe)");
-    ok(cm.duel && cm.sw, "scontro diretto dai dati ufficiali, anche dopo lo scambio (Diggie +2.4% contro Layla)");
-    ok(cm.h2h[0] === 2.44 && cm.h2h[1] === -2.44, "il calcolo dello scontro è simmetrico");
+    ok(cm.duel && cm.sw, "scontro diretto dai dati ufficiali, anche dopo lo scambio (Layla +2.4% contro Diggie)");
+    ok(cm.h2h[0] === -2.44 && cm.h2h[1] === 2.44, "il calcolo dello scontro è simmetrico");
     ok(cm.nav === "play", "il Confronto ora sta in Gioca");
     ok(cm.db, "dal Database: scegli due eroi e si apre il confronto");
 
@@ -384,7 +384,7 @@ async function run() {
       r.rows = document.querySelectorAll("#v-draft .l1 .lr:not([disabled])").length;
       var jg = lanePair("j"); r.jg = jg.a + ">" + jg.e + ":" + jg.d + ":" + jg.est; var ex = lanePair("e"); r.est = ex.est && /\*/.test(document.querySelector('#v-draft .lr[data-l="e"]').textContent);
       document.querySelector('#v-draft .lr[data-l="j"]').click(); var sh = document.getElementById("lane1"), t = sh && sh.textContent;
-      r.sheet = !!sh && /Ling è avvantaggiato/.test(t) && /dati ufficiali/.test(t) && sh.querySelectorAll(".sb").length === 3 && /Oggetto utile/.test(t);
+      r.sheet = !!sh && /Saber è avvantaggiato/.test(t) && /dati ufficiali/.test(t) && sh.querySelectorAll(".sb").length === 3 && /Oggetto utile/.test(t);
       document.getElementById("l1x").click(); r.closed = !document.getElementById("lane1") && cur === "draft";
       document.querySelector('#v-draft .lr[data-l="r"]').click(); document.getElementById("l1c").click(); r.cmp = cur === "cmp" && cmpA === "Tigreal" && cmpB === "Estes";
       go("guide"); r.guide = document.querySelectorAll("#v-guide .l1 .lr").length === 5;
@@ -393,7 +393,7 @@ async function run() {
     });
     ok(ln.none, "senza alleati e nemici il riquadro Lane 1v1 non compare");
     ok(ln.el === "Moskov,Chou,Eudora,Saber,Estes" && ln.rows === 5, "nemici messi nella loro lane (" + ln.el + "), 5 scontri");
-    ok(ln.jg === "Ling>Saber:4.22:false" && ln.est, "dato ufficiale quando c'è (Ling contro Saber +4.2%), altrimenti stima segnata con *");
+    ok(ln.jg === "Ling>Saber:-4.22:false" && ln.est, "dato ufficiale quando c'è (Saber countera Ling, 4.2%), altrimenti stima segnata con *");
     ok(ln.sheet && ln.closed, "toccando una lane si apre la scheda (chi è avvantaggiato, perché, statistiche, oggetto) e si chiude restando nel draft");
     ok(ln.cmp && ln.guide, "dalla scheda si apre il Confronto completo; lo stesso riquadro è nella Guida");
 
@@ -641,7 +641,7 @@ async function run() {
     var prev2 = await p.evaluate(function () { return JSON.parse(localStorage.getItem("mlbb-top-prev") || "null").date });
     ok(prev2 === "20/10/2026", "un secondo aggiornamento nello stesso giorno non cancella il confronto");
     var ctx3 = await browser.newContext(), errs3 = [], p3 = await newPage(ctx3, errs3), calls = { n: 0 };
-    await ctx3.route(function (u) { return !u.href.startsWith(URL0) }, function (r) { if (r.request().url().indexOf("arena.rone.dev") > -1) { calls.n++; return r.fulfill({ status: 200, contentType: "application/json", body: arenaBody(arena.ids) }) } return r.abort() });
+    await ctx3.route(function (u) { return !u.href.startsWith(URL0) }, function (r) { if (r.request().url().indexOf("arena.rone.dev") > -1) { if (r.request().url().indexOf("/counters") < 0) calls.n++; return r.fulfill({ status: 200, contentType: "application/json", body: arenaBody(arena.ids) }) } return r.abort() });
     await p3.goto(URL0); await p3.waitForTimeout(2500);
     var auto = await p3.evaluate(function () { return { live: META.live, saved: !!localStorage.getItem("mlbb-top-live") } });
     ok(auto.live && auto.saved && calls.n === 3, "all'apertura le statistiche si aggiornano da sole (" + calls.n + " richieste)");
@@ -651,6 +651,23 @@ async function run() {
     ok(calls.n === 3, "con l'opzione spenta non scarica niente");
     ok(errs3.length === 0, "nessun errore JavaScript" + (errs3.length ? ": " + errs3.join(" | ") : ""));
     await ctx3.close();
+
+    section("Counter aggiornati online (simulato)");
+    var ctx4 = await browser.newContext(), errs4 = [], p4 = await newPage(ctx4, errs4), ct = { n: 0 };
+    await ctx4.route(function (u) { return !u.href.startsWith(URL0) }, function (r) {
+      var u = r.request().url();
+      if (u.indexOf("/counters") > -1) { ct.n++; var own = +u.match(/heroes\/(\d+)\//)[1], a = own === arena.ids[0] ? arena.ids[1] : arena.ids[0];
+        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data: { records: [{ data: { sub_hero: [], sub_hero_last: [{ heroid: a, increase_win_rate: -.0789 }] } }] } }) }) }
+      return r.abort() });
+    await p4.goto(URL0); await p4.waitForFunction(function () { return window.NAMES && ctCount("all") === NAMES.length }, null, { timeout: 90000 }).catch(function () { });
+    var c4 = await p4.evaluate(function () { var h = Object.keys(HX).filter(function (z) { return HX[z].id !== HX[Object.keys(HX)[0]].id })[0]; return { saved: ctCount("all"), tot: NAMES.length, v: HX[h].by[0][1] } });
+    ok(c4.saved === c4.tot && c4.v === 7.89, "counter scaricati e applicati per " + c4.saved + "/" + c4.tot + " eroi");
+    var before = ct.n; await p4.reload(); await p4.waitForTimeout(2500);
+    ok(ct.n === before && await p4.evaluate(function () { return Object.keys(HX).some(function (h) { return HX[h].by[0] && HX[h].by[0][1] === 7.89 }) }), "riaprendo restano salvati e non si riscaricano");
+    await p4.evaluate(function () { S.rk = "glory"; applyCounters() });
+    ok(await p4.evaluate(function () { return !Object.keys(HX).some(function (h) { return HX[h].by[0] && HX[h].by[0][1] === 7.89 }) }), "cambiando rank tornano i dati di partenza di quel rank");
+    ok(errs4.length === 0, "nessun errore JavaScript" + (errs4.length ? ": " + errs4.join(" | ") : ""));
+    await ctx4.close();
 
     section("Offline (service worker)");
     await p.evaluate(function () { return navigator.serviceWorker.ready });

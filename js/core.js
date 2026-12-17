@@ -1,7 +1,7 @@
 /* MLBB TOP - Costanti, preparazione dei dati e stato salvato */
 /* dati salvati sul dispositivo: nomi delle chiavi e versione dello schema.
    Al primo avvio i dati con i vecchi nomi (draftsync...) vengono spostati qui. */
-var KEY = { s: "mlbb-top", live: "mlbb-top-live", prev: "mlbb-top-prev", liveTry: "mlbb-top-live-try", shot: "mlbb-top-shot" };
+var KEY = { s: "mlbb-top", live: "mlbb-top-live", prev: "mlbb-top-prev", liveTry: "mlbb-top-live-try", ct: "mlbb-top-counters", ctTry: "mlbb-top-counters-try", shot: "mlbb-top-shot" };
 var SAVE_V = 2;
 (function () {
   try {
@@ -54,6 +54,17 @@ function applyLive(LV) { if (LV.nw) Object.keys(LV.nw).forEach(function (id) { a
 try { var LV0 = JSON.parse(localStorage.getItem(KEY.live) || "null"); if (LV0 && LV0.rk) applyLive(LV0) } catch (e) { }
 var NAMES = Object.keys(H).sort(function (a, b) { return a.localeCompare(b) });
 var $ = function (i) { return document.getElementById(i) };
+/* counter aggiornati online (salvati per rank): sostituiscono quelli di data.js, eroe per eroe.
+   CT0 tiene gli originali, così cambiando rank non restano quelli di un altro */
+var CT0 = {};
+function ctLoad() { try { var c = JSON.parse(localStorage.getItem(KEY.ct) || "null"); return c && typeof c === "object" ? c : {} } catch (e) { return {} } }
+function applyCounters() {
+  var d = ctLoad()[S.rk] || {};
+  Object.keys(HX).forEach(function (h) {
+    var x = HX[h]; if (!CT0[h]) CT0[h] = { by: x.by, vs: x.vs };
+    var n = d[h]; x.by = n ? n.by : CT0[h].by; x.vs = n ? n.vs : CT0[h].vs
+  })
+}
 /* avviso dentro l'app al posto di alert(): kind "err" (rosso) o "ok" (verde) */
 function toast(msg, kind) {
   var box = $("toasts"), t = document.createElement("div"); if (!box) return;
@@ -94,6 +105,7 @@ if (S && typeof S === "object") { for (var sv = (S.v || 1) + 1; sv <= SAVE_V; sv
 S = Object.assign({}, DEF, S || {}); S.quiz = Object.assign({}, DEF.quiz, S.quiz || {}); if (FIRST) S.onb = false; /* configurazione iniziale da fare */
 function sanitizeTeam(t) { t = (t || []).slice(0, 5); while (t.length < 5) t.push(null); return t.map(function (h) { return h && H[h] ? h : null }) }
 S.ally = sanitizeTeam(S.ally); S.enemy = sanitizeTeam(S.enemy); S.banA = sanitizeTeam(S.banA); S.banE = sanitizeTeam(S.banE); S.allyLane = (Array.isArray(S.allyLane) ? S.allyLane : []).slice(0, 5); while (S.allyLane.length < 5) S.allyLane.push(null); S.allyLane = S.allyLane.map(function (l) { return LN[l] ? l : null }); S.enemyLane = (Array.isArray(S.enemyLane) ? S.enemyLane : []).concat([null, null, null, null, null]).slice(0, 5).map(function (l) { return LN[l] ? l : null }); S.recent = (Array.isArray(S.recent) ? S.recent : []).filter(function (h) { return H[h] }).slice(0, 12); S.mph = Array.isArray(S.mph) ? S.mph : []; S.games = Array.isArray(S.games) ? S.games : []; S.lc = S.lc && typeof S.lc === "object" && !Array.isArray(S.lc) ? S.lc : {}; S.gc = S.gc && typeof S.gc === "object" && !Array.isArray(S.gc) ? S.gc : {};
+applyCounters();
 /* il vecchio "Algoritmo consigli" diventa il criterio del Draft */
 if (!S.crit) S.crit = S.algo === "safe" ? "safe" : "bal"; delete S.algo; S.pool = (Array.isArray(S.pool) ? S.pool : []).filter(function (h, i, a) { return H[h] && a.indexOf(h) === i }).slice(0, POOLMAX); if (!LN[S.lane]) S.lane = null;
 function save() { S.v = SAVE_V; try { localStorage.setItem(KEY.s, JSON.stringify(S)) } catch (e) { } }
