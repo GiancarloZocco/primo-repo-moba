@@ -183,7 +183,7 @@ async function run() {
     });
     ok(rp.shown && rp.kept, "Azzera pick chiede conferma con la finestra dell'app; Annulla lascia il draft com'era");
     var pl = await p.evaluate(function () {
-      var c = H[NAMES[50]].l.charAt(0), h = NAMES.filter(function (x) { return used().indexOf(x) < 0 && H[x].l.indexOf(c) > -1 })[5];
+      var c = H[NAMES.filter(function (x) { return x !== "Dori" })[50]].l.charAt(0), h = NAMES.filter(function (x) { return used().indexOf(x) < 0 && H[x].l.indexOf(c) > -1 })[5];
       S.pool = []; compute(); var a = poolRecs.length;
       S.pool = [h]; S.lane = c; go("draft"); var r = poolRecs[0], row = document.querySelectorAll("#poolr .lcand").length;
       var bonus = r && r.parts.some(function (x) { return /pool/.test(x.t) && x.v === 2 });
